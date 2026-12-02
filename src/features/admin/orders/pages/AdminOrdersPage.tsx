@@ -591,7 +591,7 @@ export const AdminOrdersPage: React.FC = () => {
                 </div>
                 <div className="text-black capitalize font-medium">Gateway: {selectedOrder.payment_method || 'Online Card'}</div>
                 <div className="font-bold text-black text-sm">{formatCurrency(selectedOrder.total_amount)}</div>
-                {selectedOrder.payment_method === 'bank_transfer' && selectedOrder.financial_status === 'pending' && (
+                {selectedOrder.financial_status === 'pending' && (
                   <AdminButton
                     size="sm"
                     variant="success"
@@ -604,7 +604,7 @@ export const AdminOrdersPage: React.FC = () => {
                     ) : (
                       <CheckCircle2 className="h-3.5 w-3.5" />
                     )}
-                    <span>Mark Payment Received</span>
+                    <span>{selectedOrder.payment_method === 'bank_transfer' ? 'Mark Payment Received' : 'Mark as Paid (Manual Override)'}</span>
                   </AdminButton>
                 )}
               </div>
