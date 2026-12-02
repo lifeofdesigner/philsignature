@@ -147,14 +147,24 @@ export const AdminOrdersPage: React.FC = () => {
     }
   };
 
-  const handleConfirmBankTransfer = async (order: Order) => {
-    if (!confirm(`Confirm that a bank transfer payment of ${formatCurrency(order.total_amount)} was received for Order #${order.order_number}?`)) {
+  const handleMarkOrderPaid = async (order: Order) => {
+    const isBankTransfer = order.payment_method === 'bank_transfer';
+    const confirmMessage = isBankTransfer
+      ? `Confirm that a bank transfer payment of ${formatCurrency(order.total_amount)} was received for Order #${order.order_number}?`
+      : `Mark this order as paid? Order #${order.order_number} (${formatCurrency(order.total_amount)})`;
+    if (!confirm(confirmMessage)) {
       return;
     }
     try {
       const reference = `MANUAL-${user?.email || 'admin'}-${Date.now()}`;
-      await confirmPayment({ orderId: order.id, reference, paymentMethod: 'bank_transfer' });
-      await auditLogService.recordAction('CONFIRM_BANK_TRANSFER', 'order', order.id, { reference }, user?.id);
+      await confirmPayment({ orderId: order.id, reference, paymentMethod: order.payment_method });
+      await auditLogService.recordAction(
+        isBankTransfer ? 'CONFIRM_BANK_TRANSFER' : 'CONFIRM_PAYMENT_OVERRIDE',
+        'order',
+        order.id,
+        { reference, payment_method: order.payment_method },
+        user?.id
+      );
       setSelectedOrder((prev) =>
         prev && prev.id === order.id
           ? {
@@ -596,7 +606,7 @@ export const AdminOrdersPage: React.FC = () => {
                     size="sm"
                     variant="success"
                     disabled={isConfirmingPayment}
-                    onClick={() => handleConfirmBankTransfer(selectedOrder)}
+                    onClick={() => handleMarkOrderPaid(selectedOrder)}
                     className="w-full mt-1.5 gap-1.5"
                   >
                     {isConfirmingPayment ? (
